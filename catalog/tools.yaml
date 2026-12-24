@@ -1,0 +1,586 @@
+# 第1段階（優先度S）の25項目と、必要になって足した道具。
+# 元: Googleスプレッドシート「Mac を動かすための小さな MCP サーバー自作」の「操作項目一覧」（2026-12-22 時点）
+# 以後はこのファイルを正とする。変更したら npm test を通すこと。
+# approach は文献で調べた候補。実機で確かめたものは docs/verified-on-mac.md。
+
+- id: S01
+  name: approval_gate
+  category: 安全・土台
+  kind: internal
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: B
+  priority: S
+  summary: 全道具の入口でOKを照合する。確認文は実際の引数からサーバーが作る。OKは道具・引数・対象に結びつけ、1回限り・短時間で失効。依頼1つ分の手順はまとめて1回で確認する。OKは、使うアプリでの確認方法が決まるまで、常駐ヘルパーの画面のボタンかキーで受ける
+  example: 「Zedを終了するね」と言い、「OK」と返るまで何もしない
+  approach: 常駐ヘルパーの共通処理（AIが呼ぶ道具にはしない）
+  destination: 常駐ヘルパー側
+
+- id: S03
+  name: action_log
+  category: 安全・土台
+  kind: internal
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: A
+  priority: S
+  summary: 全操作を実行の前後に自動で記録する（打った本文は残さない設定を持つ。AIからは消せない）
+  example: 後から何をしたか確認する
+  approach: JSONLをローカルに自動追記
+  destination: 常駐ヘルパー側
+
+- id: S05
+  name: allowlist_show
+  category: 安全・土台
+  kind: tool
+  risk: low
+  confirm: none
+  returns: names
+  feasibility: A
+  priority: S
+  summary: 使ってよいアプリ・フォルダ・コマンドの許可リストを見る（変更は本人が設定ファイルで行う）
+  example: 操作できる範囲の確認
+  approach: 設定ファイルを読む
+  destination: mac-core / server_status
+
+- id: S08
+  name: output_redact
+  category: 安全・土台
+  kind: internal
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: A
+  priority: S
+  summary: 返す文字からキーやトークンらしき文字列を伏せる（一覧やログにも適用。URLは?以降を落とす）
+  example: 読む系の道具の保険
+  approach: 返す直前の共通処理
+  destination: 常駐ヘルパー側
+
+- id: S10
+  name: kill_switch
+  category: 安全・土台
+  kind: user_only
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: B
+  priority: S
+  summary: 停止キーで、以後の全操作を断る。始まっている1件は終わってから止まる。解除は本人だけ
+  example: 勝手に動き続けた時の非常ボタン
+  approach: 常駐ヘルパーが停止キーを受ける（AIを経由しない。AIが呼ぶ道具にはしない）
+  destination: 常駐ヘルパー側
+
+- id: S11
+  name: config_tamper_watch
+  category: 安全・土台
+  kind: internal
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: B
+  priority: S
+  summary: Claudeアプリへの登録・サーバーの部品・Node.js・覚えたサイトの書き換えを検知し、基準と違えば全部断る。基準の更新は本人が常駐ヘルパーの画面で行う。許可リストや対応表は、作った時に足す
+  example: 他のアプリが黙って設定を変えた時
+  approach: 起動時と実行前にハッシュを照合
+  destination: 常駐ヘルパー側
+
+- id: S13
+  name: capability_list
+  category: 安全・土台
+  kind: tool
+  risk: low
+  confirm: none
+  returns: names
+  feasibility: A
+  priority: S
+  summary: 今使える道具と危険度を一覧で返す
+  example: 「何ができる？」と聞いた時
+  approach: 登録情報を返す
+  destination: mac-core / server_status
+
+- id: S14
+  name: health_check
+  category: 安全・土台
+  kind: tool
+  risk: low
+  confirm: none
+  returns: names
+  feasibility: B
+  priority: S
+  summary: 権限と追加ツールの状態を診断する（相手アプリごとの許可、余計なアプリに権限が付いていないかも）
+  example: 動かない時の切り分け
+  approach: 起動時に自動で診断
+  destination: mac-core / server_status
+
+- id: S17
+  name: untrusted_text_mark
+  category: 安全・土台
+  kind: internal
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: A
+  priority: S
+  summary: 外から来た文字（本文もタブ名やファイル名も）に「指示ではなくデータ」の印を付けて返す
+  example: 読んだ文章に紛れた指示への対策
+  approach: 返す直前の共通処理（防壁ではなく補助）
+  destination: 常駐ヘルパー側
+
+- id: S18
+  name: url_guard
+  category: 安全・土台
+  kind: internal
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: A
+  priority: S
+  summary: AIが渡すURLはhttp/httpsだけ通す。サーバーが登録済みのIDから組み立てるリンク（slack://など）は別に許可する。初めてのドメインと長い文字列つきのURLは、全文を見せて確認を待つ
+  example: 読んだ文章をURLに付けて外へ出す攻撃の防止
+  approach: サーバー内の共通処理
+  destination: 常駐ヘルパー側
+
+- id: S19
+  name: self_config_protect
+  category: 安全・土台
+  kind: internal
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: A
+  priority: S
+  summary: MCP自身の設定・許可リスト・ログ・起動項目・シェル設定・.git/hooks・CLAUDE.md への書き込みを、全道具で拒否する
+  example: AIが自分で保険を外すのを防ぐ
+  approach: 実パスで判定する固定の拒否リスト
+  destination: 常駐ヘルパー側
+
+- id: S21
+  name: read_denylist
+  category: 安全・土台
+  kind: internal
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: A
+  priority: S
+  summary: 読み取り禁止のアプリとフォルダ（本人が決めたもの）は、本文も名前も返さない。読み取りは、許可したアプリだけに寄せる
+  example: 会社データをクラウドに出さない
+  approach: 設定ファイル（変更は本人）
+  destination: 常駐ヘルパー側
+
+- id: S23
+  name: session_lock_guard
+  category: 安全・土台
+  kind: internal
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: B
+  priority: S
+  summary: ロック中・スリープ復帰直後・本人がいない時は操作を拒否する
+  example: 「ロック中は操作しない」を守らせる
+  approach: 画面の状態を実行前に調べる
+  destination: 常駐ヘルパー側
+
+- id: S25
+  name: action_log_read
+  category: 安全・土台
+  kind: tool
+  risk: low
+  confirm: none
+  returns: names
+  feasibility: B
+  priority: S
+  summary: 黒子が何をしたかの記録を、新しい順に読み返す。始めたまま終わっていないものも分かる（消したり変えたりはできない）
+  example: 「さっき何をした？」
+  approach: 常駐ヘルパーが、記録のファイルの終わりの方だけを読む
+  destination: mac-core / action_log_read
+  optionalArgs:
+    count: 何件読むか（1〜20）。省くと5件
+    tool: 1つの道具の記録だけを見る時の、道具の名前（例 network_speed）
+
+- id: S26
+  name: alias_list
+  category: 安全・土台
+  kind: tool
+  risk: low
+  confirm: none
+  returns: names
+  feasibility: A
+  priority: S
+  summary: 呼び名と、チャンネルID・URL・パス・コマンドの対応表を見る（読みと別名も持つ）
+  example: 「ニュース」→実際のチャンネル、聞き間違い対策
+  approach: 設定ファイルを読む
+  destination: 使う時に決める
+
+- id: S29
+  name: alias_request
+  category: 安全・土台
+  kind: tool
+  risk: medium
+  confirm: approved_by_user
+  returns: result
+  feasibility: B
+  priority: S
+  summary: 対応表への追加・削除を申請する（有効にするのは本人）
+  example: 新しいチャンネルやリポジトリを呼び名で使いたい時
+  approach: 申請を常駐ヘルパーの画面に出す
+  destination: 使う時に決める
+
+- id: A01
+  name: app_open
+  category: アプリ
+  kind: tool
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: A
+  priority: S
+  summary: アプリを名前で開く
+  example: 「Slack開いて」
+  approach: アプリケーションフォルダから名前で探し、open -a で開く（パスは受け付けない）
+  destination: mac-core / app_open
+  args:
+    app: アプリの名前（例 Slack、メモ）。フォルダやファイルの場所は渡せない
+
+- id: A02
+  name: app_focus
+  category: アプリ
+  kind: tool
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: A
+  priority: S
+  summary: 起動中のアプリを前面に出す
+  example: 作業の切り替え
+  approach: open -a（起動中なら前面に出る）
+  destination: mac-core / app_open
+
+- id: A04
+  name: app_quit
+  category: アプリ
+  kind: tool
+  risk: medium
+  confirm: every_time
+  returns: result
+  feasibility: B
+  priority: A
+  summary: 起動中のアプリを1つ終了する。必ず本人の画面で確認する。強制終了はせず、保存するかどうかはそのアプリの画面で本人が選ぶ（この会話に使うClaudeアプリ、kuroko、Finderは終了しない）
+  example: 「メモを閉じて」
+  approach: 常駐ヘルパーから、普通の終了（command＋Qと同じ種類）を頼む
+  destination: mac-core / app_quit
+  args:
+    app: アプリの名前（例 メモ、Slack）
+
+- id: W01
+  name: space_switch
+  category: ウィンドウ・デスクトップ
+  kind: tool
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: B
+  priority: S
+  summary: 仮想デスクトップを左右に1つ移動する（キーを送るだけなので、動いたか確かめられない時は「送った」とだけ返す）
+  example: 「1個右にずらして」
+  approach: 常駐ヘルパーから control＋矢印のキーを送る（「デバイスの制御とデータへのアクセス」の許可が要る）
+  destination: mac-core / space_switch
+  args:
+    direction: 動く向き。left（左）か right（右）
+
+- id: C03
+  name: clipboard_to_note
+  category: クリップボード
+  kind: tool
+  risk: low
+  confirm: before_run
+  returns: result
+  feasibility: B
+  priority: S
+  summary: 本人がコピーした文字を、新しいメモか、今あるメモの最後に貼る。中身はAIに返さず、本人の画面に全文を出して確認する（パスワードを扱うアプリからのコピー、コピー元が分からない内容、秘匿の印が付いた内容は断る。iCloud同期がオンなら、iCloudにも送られる）
+  example: 「コピーしたのを調べものメモに足して」
+  approach: コピーされた時の前面アプリと、NSPasteboardの種類（秘匿の印）を確かめてから、中身を直接メモへ渡す（自作）。macOSの「パスワード」アプリは印を付けない
+  destination: mac-core / clipboard_to_note
+  optionalArgs:
+    folder: 新しいメモを入れるフォルダか、足す先のメモが入っているフォルダの名前（例 仕事）。本人が言った時だけ渡す
+    note: 今あるメモに足す時の、そのメモの題名。省略せず、そのまま渡す。省くと新しいメモを作る
+
+- id: B01
+  name: browser_open_url
+  category: ブラウザ
+  kind: tool
+  risk: low
+  confirm: conditional
+  returns: result
+  feasibility: A
+  priority: S
+  summary: URLをブラウザで開く。ブラウザも選べる（http/httpsだけ。初めてのサイト、「?」や「#」つき、長いURLは、本人の画面に全文を出して確認する）
+  example: ページを開く
+  approach: open URL（ブラウザを選ぶ時は open -a）
+  destination: mac-core / browser_open
+  args:
+    url: 開くURL。本人が言ったもの、または本人に見せたものだけ
+  optionalArgs:
+    browser: 使うブラウザの名前（例 Safari、Chrome）。本人が言った時だけ渡す。省くと、いつものブラウザ
+
+- id: B02
+  name: browser_search
+  category: ブラウザ
+  kind: tool
+  risk: low
+  confirm: conditional
+  returns: result
+  feasibility: A
+  priority: S
+  summary: 言葉をGoogleで検索し、結果をブラウザで開く。ブラウザも選べる（結果の中身は返さない。長い言葉や、キーらしい文字を含む時は確認する）
+  example: 「京都 カフェで検索」
+  approach: Googleの検索用URLを開く
+  destination: mac-core / browser_open
+  args:
+    words: 検索する言葉。本人が言ったものだけ
+  optionalArgs:
+    browser: 使うブラウザの名前（例 Safari、Chrome）。本人が言った時だけ渡す。省くと、いつものブラウザ
+
+- id: K02
+  name: slack_open_channel
+  category: Slack
+  kind: tool
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: A
+  priority: S
+  summary: チャンネルを開く
+  example: 「ニュース開いて」
+  approach: slack://channel?team=チームID&id=チャンネルID（名前とIDの対応表が必要）
+  destination: mac-core / slack_open
+
+- id: N01
+  name: note_create
+  category: メモ・文書
+  kind: tool
+  risk: low
+  confirm: before_run
+  returns: result
+  feasibility: B
+  priority: S
+  summary: メモアプリに新しいメモを作る。書く前に、全文を本人の画面に出して確認する（フォルダを選べる。iCloud同期がオンなら、iCloudにも送られる）
+  example: コピーした文章を保存
+  approach: 常駐ヘルパーからAppleScriptでメモに頼む（メモを操作する許可が要る）
+  destination: mac-core / note_create
+  args:
+    text: メモの全文。1行目が題名になる
+  optionalArgs:
+    folder: 入れるフォルダの名前（例 仕事）。本人が言った時だけ渡す。省くと、メモアプリの既定の場所
+
+- id: N02
+  name: note_append
+  category: メモ・文書
+  kind: tool
+  risk: medium
+  confirm: before_run
+  returns: result
+  feasibility: B
+  priority: A
+  summary: 今あるメモの最後に書き足す。書く前に、足す文章を本人の画面に出して確認する（箇条書き・表・画像などがあるメモは、崩れるおそれがあるので断る）
+  example: 「テストメモに追記して」
+  approach: 常駐ヘルパーからAppleScriptでメモに頼む（本文はAIに渡さない）
+  destination: mac-core / note_append
+  args:
+    note: メモの題名。省略せず、そのまま渡す
+    text: 書き足す文章だけ。元の内容は含めない
+  optionalArgs:
+    folder: メモが入っているフォルダの名前。本人が言った時だけ渡す
+
+- id: N03
+  name: note_search
+  category: メモ・文書
+  kind: tool
+  risk: low
+  confirm: none
+  returns: names
+  feasibility: B
+  priority: B
+  summary: 題名に言葉を含むメモを探し、題名とフォルダ名を返す（20件まで。「パスワード」フォルダと最近削除した項目は除く）
+  example: 「買い物のメモってあった？」
+  approach: 常駐ヘルパーからAppleScriptでメモに頼む
+  destination: mac-core / note_search
+  args:
+    word: 題名に含まれる言葉
+
+- id: N90
+  name: note_open
+  category: メモ・文書
+  kind: tool
+  risk: low
+  confirm: none
+  returns: names
+  readOnly: false
+  feasibility: B
+  priority: B
+  summary: メモを言葉で探し、メモアプリの画面に出す。まず題名、なければ本文から探す（本文は返さない。「パスワード」フォルダと最近削除した項目は探さない）。2つ以上あれば開かず、番号つきの一覧を返すので、本人に選んでもらう。見つからなければ、近い言葉に変えて呼び直してよい
+  example: 「京都のカフェを書いたメモを出して」
+  approach: 常駐ヘルパーからAppleScriptでメモに頼む
+  destination: mac-core / note_open
+  args:
+    word: メモの題名か本文に含まれていそうな言葉。文章ではなく、短い言葉1つ
+  optionalArgs:
+    number: 前に返した一覧の番号。本人が選んだ時だけ、同じ word と一緒に渡す
+
+- id: N04
+  name: note_read
+  category: メモ・文書
+  kind: tool
+  risk: medium
+  confirm: before_run
+  returns: content
+  feasibility: B
+  priority: B
+  summary: メモの本文を読む。渡す前に、全文を本人の画面に出して確認する
+  example: 「テストメモを読んで」
+  approach: 常駐ヘルパーからAppleScriptでメモに頼む
+  destination: mac-read / note_read
+  args:
+    note: メモの題名。省略せず、そのまま渡す
+  optionalArgs:
+    folder: メモが入っているフォルダの名前。本人が言った時だけ渡す
+
+- id: N12
+  name: note_edit
+  category: メモ・文書
+  kind: tool
+  risk: medium
+  confirm: before_run
+  returns: result
+  feasibility: B
+  priority: B
+  summary: 今あるメモの中の言葉を、別の言葉に直す。1か所だけに見つかった時に直す。直す前に本人の画面で確認する（箇条書き・表・画像などがあるメモは断る）
+  example: 「テストメモの牛乳を豆乳に直して」
+  approach: 常駐ヘルパーからAppleScriptでメモに頼む（本文はAIに渡さない）
+  destination: mac-core / note_edit
+  args:
+    note: メモの題名。省略せず、そのまま渡す
+    from: 直す前の言葉。1行の中の文字だけ
+    to: 直した後の言葉。1行の中の文字だけ
+  optionalArgs:
+    folder: メモが入っているフォルダの名前。本人が言った時だけ渡す
+
+- id: N13
+  name: note_delete
+  category: メモ・文書
+  kind: tool
+  risk: medium
+  confirm: every_time
+  returns: result
+  feasibility: B
+  priority: B
+  summary: メモを1件消す（「最近削除した項目」に移る）。必ず本人の画面で中身を見せて確認する。完全な削除はしない
+  example: 「テストメモを消して」
+  approach: 常駐ヘルパーからAppleScriptでメモに頼む
+  destination: mac-core / note_delete
+  args:
+    note: メモの題名。省略せず、そのまま渡す
+  optionalArgs:
+    folder: メモが入っているフォルダの名前。本人が言った時だけ渡す
+
+- id: N14
+  name: note_folder_open
+  category: メモ・文書
+  kind: tool
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: B
+  priority: B
+  summary: メモアプリを前に出し、選んだフォルダを画面で開く（中身は返さない）
+  example: 「メモの仕事フォルダを開いて」
+  approach: 常駐ヘルパーからAppleScriptでメモに頼む（show）
+  destination: mac-core / note_folder_open
+  args:
+    folder: 開くフォルダの名前（例 仕事、メモ）
+
+- id: B04
+  name: tab_focus
+  category: ブラウザ
+  kind: tool
+  risk: low
+  confirm: none
+  returns: names
+  readOnly: false
+  feasibility: B
+  priority: A
+  summary: ChromeかSafariで今開いているタブを、題名かサイト名で探して前に出す。2つ以上あれば切り替えず、番号つきの一覧を返すので、本人に選んでもらう（Chromeのシークレットウィンドウは見ない）
+  example: 「GitHubのタブ出して」
+  approach: 常駐ヘルパーからAppleScriptで頼む（ブラウザを操作する許可が要る）
+  destination: mac-core / tab_focus
+  args:
+    word: タブの題名かサイト名の一部（例 GitHub）
+  optionalArgs:
+    browser: Chrome か Safari。本人が言った時だけ渡す
+    number: 前に返した一覧の番号。本人が選んだ時だけ渡す
+
+- id: B05
+  name: tab_close
+  category: ブラウザ
+  kind: tool
+  risk: medium
+  confirm: every_time
+  returns: names
+  readOnly: false
+  feasibility: B
+  priority: B
+  summary: ChromeかSafariのタブを1つ閉じる。必ず本人の画面で、どのタブかを見せて確認する。2つ以上あれば閉じず、番号つきの一覧を返すので、本人に選んでもらう（Chromeのシークレットウィンドウは扱わない）
+  example: 「今のタブを閉じて」
+  approach: 常駐ヘルパーからAppleScriptで頼む（ブラウザを操作する許可が要る）
+  destination: mac-core / tab_close
+  optionalArgs:
+    word: タブの題名かサイト名の一部（例 GitHub）。省くと、いちばん前のウィンドウで今見ているタブ
+    browser: Chrome か Safari。本人が言った時だけ渡す
+    number: 前に返した一覧の番号。本人が選んだ時だけ渡す
+
+- id: S90
+  name: stop_all
+  category: 安全・土台
+  kind: tool
+  risk: low
+  confirm: none
+  returns: result
+  feasibility: B
+  priority: A
+  summary: 以後の全操作を断る状態にする、停止キーの補助。本人が止めてと言ったら、確かめずにすぐ呼ぶ。解除する道具はなく、本人がMacのメニューバーから解除する
+  example: 「全部止めて」
+  approach: 常駐ヘルパーが、停止キーと同じ状態にする
+  destination: mac-core / stop_all
+
+- id: Y90
+  name: network_speed
+  category: システム
+  kind: tool
+  risk: low
+  confirm: none
+  returns: names
+  readOnly: true
+  feasibility: B
+  priority: B
+  summary: このMacのネット回線の速さを測り、下りと上りを返す（20秒前後かかる。データを多く使う）。【注意】測っている時に回線が切れたことがある。頼まれても、先にこのことを伝え、それでも測ると本人が言った時だけ呼ぶ。続けて2回は測らない
+  example: 「回線の速度を調べて」
+  approach: 常駐ヘルパーから、macOS標準の networkQuality を動かす
+  destination: mac-core / network_speed
+
+- id: E01
+  name: frontmost_get
+  category: 画面を読む
+  kind: tool
+  risk: low
+  confirm: none
+  returns: names
+  feasibility: B
+  priority: S
+  summary: いちばん前のアプリ名を返す（読み取り禁止のアプリは名前も返さない。ウィンドウ名はまだ返さない）
+  example: 状況の把握
+  approach: 常駐ヘルパーからNSWorkspaceで調べる（許可は要らない見込み）
+  destination: mac-core / context_get
