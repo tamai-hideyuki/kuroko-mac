@@ -61,8 +61,11 @@ public enum SpeedResult: Equatable { case measured(down: String, up: String), st
 
 public protocol SpaceSwitcher {
     func isAllowed() -> Bool
-    /// キーを送るだけ。動いたかどうかは分からない。
-    func move(_ direction: Direction)
+    /// 画面ごとに別々に動く設定か
+    func movesScreensSeparately() -> Bool
+    func screens() -> [Screen]
+    /// キーを送るだけ。動いたかどうかは分からない。screen が nil なら、カーソルのある画面
+    func move(_ direction: Direction, on screen: Screen?)
 }
 
 public protocol Approver {

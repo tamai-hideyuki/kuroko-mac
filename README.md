@@ -43,7 +43,7 @@ open -b local.kuroko.helper; open -b local.kuroko.window; open -a Claude
 
 - `frontmost_get` … 今どのアプリが前か
 - `app_open` … アプリを名前で開く。起動中なら前に出す
-- `space_switch` … デスクトップを左右に1つ移る。メニューバーの「黒」から「キー操作の許可を求める」を選び、KurokoHelper を許可しておく
+- `space_switch` … デスクトップを左右に1つ移る。「内蔵ディスプレイを右に」「もう一つのディスプレイを左に」のように、動かす画面も選べる（一瞬カーソルがその画面へ移る）。メニューバーの「黒」から「キー操作の許可を求める」を選び、KurokoHelper を許可しておく
 - `browser_search` … Googleで検索し、結果を開く。ブラウザも選べる
 - `browser_open_url` … ページを開く。ブラウザも選べる。初めてのサイトや、長い・情報つきのURLは確認する
 - `tab_focus` … ChromeかSafariで開いているタブを、題名かサイト名で前に出す
@@ -97,4 +97,4 @@ Claudeデスクトップアプリへの登録は、リポジトリの一番上�
 
 `git pull` や `npm install` の後は、メニューバーが「変」になって止まる。変わった部品の名前が出るので、心当たりがあればOKを押す。なければ押さない。
 
-`catalog/` を変えたら `npm run generate`。
+`catalog/` を変えたら `npm run generate`。道具や引数が増えた時は、ヘルパーを組み立て直して開き直し、Claudeアプリも command＋Q で終了して開き直す（サーバーは、Claudeアプリと一緒に立ち上がる時に一覧を読む）。開き直す前からの会話では、道具の説明が古いまま見えることがある。

@@ -285,12 +285,14 @@
   returns: result
   feasibility: B
   priority: S
-  summary: 仮想デスクトップを左右に1つ移動する（キーを送るだけなので、動いたか確かめられない時は「送った」とだけ返す）
-  example: 「1個右にずらして」
-  approach: 常駐ヘルパーから control＋矢印のキーを送る（「デバイスの制御とデータへのアクセス」の許可が要る）
+  summary: 仮想デスクトップを左右に1つ移動する。画面が2枚以上ある時は、どの画面を動かすかも選べる（キーを送るだけなので、動いたか確かめられない時は「送った」とだけ返す）
+  example: 「1個右にずらして」「内蔵ディスプレイを右にずらして」
+  approach: 常駐ヘルパーから control＋矢印のキーを送る。画面を選ぶ時は、送る間だけカーソルをその画面へ移し、元に戻す（「デバイスの制御とデータへのアクセス」の許可が要る）
   destination: mac-core / space_switch
   args:
     direction: 動く向き。left（左）か right（右）
+  optionalArgs:
+    screen: 動かす画面。builtin（内蔵ディスプレイ）か external（もう一つのディスプレイ）。本人がどの画面か言った時だけ渡す。省くと、カーソルのある画面
 
 - id: C03
   name: clipboard_to_note
